@@ -22,6 +22,8 @@ public class ConfigService
         _configPath = path ?? Path.Combine(dir, "config.json");
     }
 
+    public string ConfigPath => _configPath;
+
     public AppConfig Load()
     {
         if (!File.Exists(_configPath))
@@ -36,6 +38,12 @@ public class ConfigService
 
     public void Save(AppConfig config)
     {
+        var now = DateTime.Now;
+        foreach (var r in config.Mappings)
+        {
+            if (r.LastModified == null)
+                r.LastModified = now;
+        }
         var json = JsonSerializer.Serialize(config, _jsonOptions);
         File.WriteAllText(_configPath, json);
     }

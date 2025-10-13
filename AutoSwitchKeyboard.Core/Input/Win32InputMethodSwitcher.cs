@@ -6,7 +6,7 @@ namespace AutoSwitchKeyboard.Core.Input;
 
 public class Win32InputMethodSwitcher : IInputMethodSwitcher
 {
-    public bool EnsureAndActivate(string klid)
+    public bool EnsureAndActivate(string klid, IntPtr targetHwnd)
     {
         if (string.IsNullOrWhiteSpace(klid) || klid.Length != 8)
             return false;
@@ -18,6 +18,17 @@ public class Win32InputMethodSwitcher : IInputMethodSwitcher
             hkl = (IntPtr)Convert.ToInt64(klid, 16);
         }
 
+        // 优先向目标窗口发 WM_INPUTLANGCHANGEREQUEST
+        if (targetHwnd != IntPtr.Zero)
+        {
+            var sm = Win32.SendMessage(targetHwnd, (uint)Win32.WM_INPUTLANGCHANGEREQUEST, IntPtr.Zero, hkl);
+            if (sm != IntPtr.Zero)
+                return true;
+            var ok = Win32.PostMessage(targetHwnd, (uint)Win32.WM_INPUTLANGCHANGEREQUEST, IntPtr.Zero, hkl);
+            if (ok) return true;
+        }
+
+        // 后备：对本进程激活
         var res = Win32.ActivateKeyboardLayout(hkl, Win32.KLF_SETFORPROCESS);
         return res != IntPtr.Zero;
     }

@@ -10,7 +10,9 @@ public static class RuleMatcher
 {
     public static MappingRule? Match(AppConfig config, string processName, string? processPath, string? windowTitle)
     {
-        if (config.Exclusions.Any(e => string.Equals(e, processName, StringComparison.OrdinalIgnoreCase)))
+        var pn = processName;
+        var pnNoExt = pn.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? pn[..^4] : pn;
+        if (config.Exclusions.Any(e => string.Equals(e, pn, StringComparison.OrdinalIgnoreCase) || string.Equals(e, pnNoExt, StringComparison.OrdinalIgnoreCase)))
             return null;
 
         var rules = config.Mappings
@@ -25,8 +27,13 @@ public static class RuleMatcher
                 if (!string.Equals(processPath ?? string.Empty, r.ProcessPath, StringComparison.OrdinalIgnoreCase))
                     continue;
             }
-            if (!string.Equals(r.ProcessName, processName, StringComparison.OrdinalIgnoreCase))
-                continue;
+            if (!string.Equals(r.ProcessName, pn, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(r.ProcessName, pnNoExt, StringComparison.OrdinalIgnoreCase))
+            {
+                var rNoExt = r.ProcessName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? r.ProcessName[..^4] : r.ProcessName;
+                if (!string.Equals(rNoExt, pnNoExt, StringComparison.OrdinalIgnoreCase))
+                    continue;
+            }
             if (!string.IsNullOrWhiteSpace(r.WindowTitlePattern))
             {
                 try

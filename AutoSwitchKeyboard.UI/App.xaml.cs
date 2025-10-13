@@ -3,6 +3,7 @@ using AutoSwitchKeyboard.Core.Input;
 using AutoSwitchKeyboard.Core.Logging;
 using AutoSwitchKeyboard.Core.Services;
 using AutoSwitchKeyboard.Service;
+using AutoSwitchKeyboard.Core.Interop;
 using System.Windows;
 using Forms = System.Windows.Forms;
 
@@ -38,7 +39,8 @@ public partial class App : System.Windows.Application
         {
             var cfgSvc = new ConfigService();
             var c = cfgSvc.Load();
-            new Win32InputMethodSwitcher().EnsureAndActivate(c.DefaultInputMethod);
+            var hwnd = Win32.GetForegroundWindow();
+            new Win32InputMethodSwitcher().EnsureAndActivate(c.DefaultInputMethod, hwnd);
         });
         menu.Items.Add("重新加载配置", null, (_, __) => _monitor!.ReloadConfig());
         menu.Items.Add("退出", null, (_, __) => ExitApp());

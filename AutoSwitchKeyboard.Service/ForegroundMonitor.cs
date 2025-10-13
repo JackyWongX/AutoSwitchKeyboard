@@ -55,7 +55,7 @@ public class ForegroundMonitor : IDisposable
 
             var rule = RuleMatcher.Match(_config, info.Value.ProcessName, info.Value.ProcessPath, info.Value.WindowTitle);
             var target = rule?.InputMethod ?? _config.DefaultInputMethod;
-            var ok = _switcher.EnsureAndActivate(target);
+            var ok = _switcher.EnsureAndActivate(target, info.Value.Hwnd);
             _logger.Info($"Switch to {target} for {info.Value.ProcessName} ({info.Value.WindowTitle}), ok={ok}");
         }
         catch (Exception ex)

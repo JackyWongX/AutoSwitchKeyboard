@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace AutoSwitchKeyboard.Core.Models;
@@ -22,4 +23,5 @@ public class MappingRule
     public bool Enabled { get; set; } = true;
     public int Priority { get; set; } = 0;
     public string? Notes { get; set; }
+    public DateTime? LastModified { get; set; }
 }

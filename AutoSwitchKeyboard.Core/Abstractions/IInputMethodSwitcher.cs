@@ -2,5 +2,5 @@ namespace AutoSwitchKeyboard.Core.Abstractions;
 
 public interface IInputMethodSwitcher
 {
-    bool EnsureAndActivate(string klid);
+    bool EnsureAndActivate(string klid, System.IntPtr targetHwnd);
 }
