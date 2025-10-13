@@ -56,12 +56,29 @@ public class ForegroundMonitor : IDisposable
             var rule = RuleMatcher.Match(_config, info.Value.ProcessName, info.Value.ProcessPath, info.Value.WindowTitle);
             var target = rule?.InputMethod ?? _config.DefaultInputMethod;
             var ok = _switcher.EnsureAndActivate(target, info.Value.Hwnd);
-            _logger.Info($"Switch to {target} for {info.Value.ProcessName} ({info.Value.WindowTitle}), ok={ok}");
+            // 依据 imeMode 或 KLID 推断尝试设置 IME 开关（如中文模式）
+            var mode = rule?.ImeMode ?? GuessImeModeForKlid(target);
+            if (mode != null)
+            {
+                TrySetImeMode(info.Value.Hwnd, mode);
+            }
+            _logger.Info($"Switch to {target} for {info.Value.ProcessName} ({info.Value.WindowTitle}), ok={ok}, imeMode={mode}");
         }
         catch (Exception ex)
         {
             _logger.Error(ex.ToString());
         }
+    }
+
+    private static string? GuessImeModeForKlid(string klid)
+    {
+        if (string.IsNullOrWhiteSpace(klid)) return null;
+        var k = klid.ToLowerInvariant();
+        // 简体中文 00000804、繁体中文 00000404 等：按中文模式
+        if (k == "00000804" || k == "00000404") return "ImeOn";
+        // 英文（美国）00000409：按直接输入
+        if (k == "00000409") return "Direct";
+        return null;
     }
 
     private static ForegroundWindowInfo? GetForegroundInfo(IntPtr hwnd)
@@ -87,6 +104,46 @@ public class ForegroundMonitor : IDisposable
         catch
         {
             return null;
+        }
+    }
+
+    private static void TrySetImeMode(IntPtr hwnd, string imeMode)
+    {
+        try
+        {
+            if (hwnd == IntPtr.Zero) return;
+            var hImc = Win32.ImmGetContext(hwnd);
+            if (hImc == IntPtr.Zero) return;
+            try
+            {
+                if (imeMode.Equals("ImeOn", StringComparison.OrdinalIgnoreCase))
+                {
+                    Win32.ImmSetOpenStatus(hImc, true);
+                    if (Win32.ImmGetConversionStatus(hImc, out var conv, out var sent))
+                    {
+                        conv |= Win32.IME_CMODE_NATIVE; // 本地语言（中文）
+                        Win32.ImmSetConversionStatus(hImc, conv, sent);
+                    }
+                }
+                else if (imeMode.Equals("ImeOff", StringComparison.OrdinalIgnoreCase) || imeMode.Equals("Direct", StringComparison.OrdinalIgnoreCase))
+                {
+                    // 关闭 IME 或设置为直接输入
+                    Win32.ImmSetOpenStatus(hImc, false);
+                    if (Win32.ImmGetConversionStatus(hImc, out var conv, out var sent))
+                    {
+                        conv &= ~Win32.IME_CMODE_NATIVE;
+                        Win32.ImmSetConversionStatus(hImc, conv, sent);
+                    }
+                }
+            }
+            finally
+            {
+                Win32.ImmReleaseContext(hwnd, hImc);
+            }
+        }
+        catch
+        {
+            // 忽略设置失败，某些现代 IME 可能不完全支持 IMM32
         }
     }
 

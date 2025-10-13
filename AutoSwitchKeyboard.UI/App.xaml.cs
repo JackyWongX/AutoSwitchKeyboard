@@ -12,7 +12,8 @@ namespace AutoSwitchKeyboard.UI;
 public partial class App : System.Windows.Application
 {
     private Forms.NotifyIcon? _tray;
-    private ForegroundMonitor? _monitor;
+    private ForegroundMonitor? _pollMonitor;
+    private HookMonitor? _hookMonitor;
     private ILogger? _logger;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -22,8 +23,16 @@ public partial class App : System.Windows.Application
         _logger = new FileLogger();
         var cfg = new ConfigService();
         var switcher = new Win32InputMethodSwitcher();
-        _monitor = new ForegroundMonitor(_logger, cfg, switcher);
-        _monitor.Start();
+        if (cfg.Load().UseWinEventHook)
+        {
+            _hookMonitor = new HookMonitor(_logger, cfg, switcher);
+            _hookMonitor.Start();
+        }
+        else
+        {
+            _pollMonitor = new ForegroundMonitor(_logger, cfg, switcher);
+            _pollMonitor.Start();
+        }
 
         // 托盘
         _tray = new Forms.NotifyIcon
@@ -34,7 +43,7 @@ public partial class App : System.Windows.Application
         };
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("打开设置", null, (_, __) => ShowSettings());
-        menu.Items.Add("暂停/恢复", null, (_, __) => _monitor!.TogglePause());
+    menu.Items.Add("暂停/恢复", null, (_, __) => { _hookMonitor?.TogglePause(); _pollMonitor?.TogglePause(); });
         menu.Items.Add("切到默认输入法", null, (_, __) =>
         {
             var cfgSvc = new ConfigService();
@@ -42,7 +51,7 @@ public partial class App : System.Windows.Application
             var hwnd = Win32.GetForegroundWindow();
             new Win32InputMethodSwitcher().EnsureAndActivate(c.DefaultInputMethod, hwnd);
         });
-        menu.Items.Add("重新加载配置", null, (_, __) => _monitor!.ReloadConfig());
+    menu.Items.Add("重新加载配置", null, (_, __) => { _hookMonitor?.ReloadConfig(); _pollMonitor?.ReloadConfig(); });
         menu.Items.Add("退出", null, (_, __) => ExitApp());
         _tray.ContextMenuStrip = menu;
 
@@ -58,7 +67,8 @@ public partial class App : System.Windows.Application
 
     private void ExitApp()
     {
-        _monitor?.Dispose();
+    _hookMonitor?.Dispose();
+    _pollMonitor?.Dispose();
         if (_tray != null)
         {
             _tray.Visible = false;

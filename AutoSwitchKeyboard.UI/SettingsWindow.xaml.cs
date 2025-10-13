@@ -64,9 +64,10 @@ public partial class SettingsWindow : Window
         // 通知监控器重载
         if (System.Windows.Application.Current is App app)
         {
-            var monitorField = typeof(App).GetField("_monitor", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var monitor = monitorField?.GetValue(app) as AutoSwitchKeyboard.Service.ForegroundMonitor;
-            monitor?.ReloadConfig();
+            var hookField = typeof(App).GetField("_hookMonitor", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            (hookField?.GetValue(app) as AutoSwitchKeyboard.Service.HookMonitor)?.ReloadConfig();
+            var pollField = typeof(App).GetField("_pollMonitor", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            (pollField?.GetValue(app) as AutoSwitchKeyboard.Service.ForegroundMonitor)?.ReloadConfig();
         }
     }
 
@@ -83,6 +84,7 @@ public partial class SettingsWindow : Window
                 ProcessName = proc.ProcessName + ".exe",
                 ProcessPath = SafeGetPath(proc),
                 InputMethod = _imeOptions[0].Klid, // 默认中文
+                ImeMode = "ImeOn",
                 Priority = 0,
                 LastModified = DateTime.Now
             };
@@ -123,7 +125,14 @@ public partial class SettingsWindow : Window
         if (e.EditAction == System.Windows.Controls.DataGridEditAction.Commit)
         {
             if (e.Row.Item is MappingRule r)
+            {
                 r.LastModified = DateTime.Now;
+                // 根据选择的 KLID 更新 imeMode（简单映射：中文->ImeOn；English->Direct）
+                if (string.Equals(r.InputMethod, "00000804", StringComparison.OrdinalIgnoreCase))
+                    r.ImeMode = "ImeOn";
+                else if (string.Equals(r.InputMethod, "00000409", StringComparison.OrdinalIgnoreCase))
+                    r.ImeMode = "Direct";
+            }
             SaveConfig();
         }
     }

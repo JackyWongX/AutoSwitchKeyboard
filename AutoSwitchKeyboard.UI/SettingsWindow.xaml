@@ -42,7 +42,7 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <TextBlock Grid.Row="2" Margin="0,8,0,0" Text="提示：此界面为占位版本，后续将完善进程选择器与输入法列表。"/>
+            <TextBlock Grid.Row="2" Margin="0,8,0,0" Text="提示：修改后会立即生效。"/>
         </Grid>
     </DockPanel>
 </Window>
