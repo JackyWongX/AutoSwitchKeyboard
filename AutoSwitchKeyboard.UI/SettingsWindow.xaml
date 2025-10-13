@@ -1,0 +1,45 @@
+<Window x:Class="AutoSwitchKeyboard.UI.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AutoSwitchKeyboard 设置" Height="520" Width="860">
+    <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="8">
+            <Button Name="BtnAdd" Content="添加规则" Margin="0,0,8,0" Click="BtnAdd_Click"/>
+            <Button Name="BtnEdit" Content="编辑规则" Margin="0,0,8,0" Click="BtnEdit_Click"/>
+            <Button Name="BtnDelete" Content="删除规则" Margin="0,0,8,0" Click="BtnDelete_Click"/>
+            <Button Name="BtnReload" Content="重新加载" Margin="0,0,8,0" Click="BtnReload_Click"/>
+            <Button Name="BtnSave" Content="保存" Click="BtnSave_Click"/>
+        </StackPanel>
+        <Grid Margin="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <GroupBox Header="全局设置" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal" Margin="8">
+                    <TextBlock Text="默认输入法(KLID)：" VerticalAlignment="Center"/>
+                    <TextBox Width="120" Margin="8,0,8,0" Text="00000409" Name="TxtDefaultKLID"/>
+                    <TextBlock Text="延迟(ms)：" VerticalAlignment="Center"/>
+                    <TextBox Width="80" Margin="8,0,8,0" Text="250" Name="TxtDelay"/>
+                    <CheckBox Content="使用 WinEvent Hook" IsChecked="True" Name="ChkHook"/>
+                </StackPanel>
+            </GroupBox>
+
+            <DataGrid Grid.Row="1" Name="GridRules" AutoGenerateColumns="False" CanUserAddRows="False">
+                <DataGrid.Columns>
+                    <DataGridCheckBoxColumn Header="启用" Binding="{Binding Enabled}" Width="60"/>
+                    <DataGridTextColumn Header="进程名" Binding="{Binding ProcessName}" Width="150"/>
+                    <DataGridTextColumn Header="路径" Binding="{Binding ProcessPath}" Width="200"/>
+                    <DataGridTextColumn Header="标题匹配" Binding="{Binding WindowTitlePattern}" Width="*"/>
+                    <DataGridTextColumn Header="输入法(KLID)" Binding="{Binding InputMethod}" Width="120"/>
+                    <DataGridTextColumn Header="优先级" Binding="{Binding Priority}" Width="80"/>
+                    <DataGridTextColumn Header="备注" Binding="{Binding Notes}" Width="200"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock Grid.Row="2" Margin="0,8,0,0" Text="提示：此界面为占位版本，后续将完善进程选择器与输入法列表。"/>
+        </Grid>
+    </DockPanel>
+</Window>
