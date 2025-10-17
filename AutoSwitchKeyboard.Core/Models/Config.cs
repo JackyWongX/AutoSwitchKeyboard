@@ -8,6 +8,7 @@ public class AppConfig
     public string DefaultInputMethod { get; set; } = "00000409"; // 英文（美国）
     public int SwitchDelayMs { get; set; } = 250;
     public bool UseWinEventHook { get; set; } = true;
+    public bool LaunchOnStartup { get; set; } = false;
     public string LogLevel { get; set; } = "Info";
     public List<MappingRule> Mappings { get; set; } = new();
     public List<string> Exclusions { get; set; } = new();

@@ -22,6 +22,16 @@ public partial class App : System.Windows.Application
         // 初始化服务
         _logger = new FileLogger();
         var cfg = new ConfigService();
+        // 自愈开机启动状态
+        try
+        {
+            var c = cfg.Load();
+            var startup = new StartupService();
+            var real = startup.IsEnabled();
+            if (c.LaunchOnStartup && !real) startup.Enable();
+            else if (!c.LaunchOnStartup && real) startup.Disable();
+        }
+        catch { }
         var switcher = new Win32InputMethodSwitcher();
         if (cfg.Load().UseWinEventHook)
         {

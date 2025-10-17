@@ -12,6 +12,7 @@ public partial class SettingsWindow : Window
 {
     private readonly ConfigService _cfgService = new();
     private readonly KeyboardLayoutService _klService = new();
+    private readonly StartupService _startupService = new();
     private AppConfig _config = new();
     public ObservableCollection<MappingRule> Rules { get; } = new();
     private readonly Models.InputMethodOption[] _imeOptions = new[]
@@ -47,6 +48,11 @@ public partial class SettingsWindow : Window
     CmbDefaultIme.SelectedValue = _config.DefaultInputMethod;
         TxtDelay.Text = _config.SwitchDelayMs.ToString();
         ChkHook.IsChecked = _config.UseWinEventHook;
+        // 开机启动状态：优先以注册表真实状态为准，如果配置不同步则矫正
+        var isStartup = false;
+        try { isStartup = _startupService.IsEnabled(); } catch { }
+        _config.LaunchOnStartup = isStartup;
+        ChkStartup.IsChecked = isStartup;
         Rules.Clear();
         foreach (var r in _config.Mappings)
             Rules.Add(r);
@@ -59,8 +65,19 @@ public partial class SettingsWindow : Window
             _config.DefaultInputMethod = klid;
         if (int.TryParse(TxtDelay.Text, out var d)) _config.SwitchDelayMs = d;
         _config.UseWinEventHook = ChkHook.IsChecked == true;
+        _config.LaunchOnStartup = ChkStartup.IsChecked == true;
         _config.Mappings = new(System.Linq.Enumerable.ToList(Rules));
         _cfgService.Save(_config);
+        // 同步开机启动到注册表
+        try
+        {
+            if (_config.LaunchOnStartup) _startupService.Enable();
+            else _startupService.Disable();
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"设置开机启动失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
         // 通知监控器重载
         if (System.Windows.Application.Current is App app)
         {
@@ -69,6 +86,12 @@ public partial class SettingsWindow : Window
             var pollField = typeof(App).GetField("_pollMonitor", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             (pollField?.GetValue(app) as AutoSwitchKeyboard.Service.ForegroundMonitor)?.ReloadConfig();
         }
+    }
+
+    private void ChkStartup_Click(object sender, RoutedEventArgs e)
+    {
+        // 立即应用并保存
+        SaveConfig();
     }
 
     private void BtnAdd_Click(object sender, RoutedEventArgs e)

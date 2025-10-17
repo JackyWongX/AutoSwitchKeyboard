@@ -1,0 +1,65 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "build-sln",
+			"type": "shell",
+			"command": "dotnet build AutoSwitchKeyboard.sln -c Debug",
+			"problemMatcher": [
+				"$msCompile"
+			],
+			"group": "build"
+		},
+		{
+			"label": "build (choose config)",
+			"type": "shell",
+			"command": "pwsh",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				"scripts/build.ps1",
+				"-Configuration",
+				"${input:buildConfiguration}"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [
+				"$msCompile"
+			],
+			"group": "build"
+		},
+		{
+			"label": "build (choose config)",
+			"type": "shell",
+			"command": "pwsh",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				"scripts\\build.ps1",
+				"-Configuration",
+				"Debug"
+			],
+			"problemMatcher": [
+				"$msCompile"
+			],
+			"group": "build"
+		}
+	],
+	"inputs": [
+		{
+			"id": "buildConfiguration",
+			"type": "pickString",
+			"description": "选择构建配置",
+			"options": [
+				"Debug",
+				"Release"
+			],
+			"default": "Debug"
+		}
+	]
+}
