@@ -4,9 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.Versioning;
 
 namespace AutoSwitchKeyboard.Core.Services;
 
+[SupportedOSPlatform("windows")]
 public class KeyboardLayoutService
 {
     // 读取注册表 Keyboard Layouts 获取 KLID -> 名称

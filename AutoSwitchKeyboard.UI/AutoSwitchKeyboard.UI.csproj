@@ -14,4 +14,16 @@
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
 
+  <!-- Use the repository-wide icon file for the application executable and Win32 icon -->
+  <PropertyGroup>
+    <!-- relative to this csproj: one level up to repository root then img/icon.ico -->
+    <ApplicationIcon>..\img\icon.ico</ApplicationIcon>
+    <Win32Icon>..\img\icon.ico</Win32Icon>
+  </PropertyGroup>
+
+    <ItemGroup>
+      <!-- Embed the icon into the assembly as a resource. Keep ApplicationIcon/Win32Icon so the EXE still has a file icon when building/publishing. -->
+      <EmbeddedResource Include="..\img\icon.ico" />
+    </ItemGroup>
+
 </Project>

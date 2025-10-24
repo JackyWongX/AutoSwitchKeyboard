@@ -1,4 +1,5 @@
 ﻿using AutoSwitchKeyboard.Core.Abstractions;
+using System.Reflection;
 using AutoSwitchKeyboard.Core.Input;
 using AutoSwitchKeyboard.Core.Logging;
 using AutoSwitchKeyboard.Core.Services;
@@ -44,13 +45,37 @@ public partial class App : System.Windows.Application
             _pollMonitor.Start();
         }
 
-        // 托盘
+        // 托盘 — 使用嵌入到程序集的 icon.ico（EmbeddedResource）
         _tray = new Forms.NotifyIcon
         {
             Text = "AutoSwitchKeyboard",
-            Icon = System.Drawing.SystemIcons.Information,
             Visible = true
         };
+        try
+        {
+            var asm = Assembly.GetExecutingAssembly();
+            // 找到以 icon.ico 结尾的嵌入资源名
+            var resName = asm.GetManifestResourceNames()
+                .FirstOrDefault(n => n.EndsWith("icon.ico", StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(resName))
+            {
+                using var s = asm.GetManifestResourceStream(resName);
+                if (s != null)
+                {
+                    _tray.Icon = new System.Drawing.Icon(s);
+                }
+            }
+
+            if (_tray.Icon == null)
+            {
+                // fallback to a system icon
+                _tray.Icon = System.Drawing.SystemIcons.Application;
+            }
+        }
+        catch
+        {
+            _tray.Icon = System.Drawing.SystemIcons.Application;
+        }
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("打开设置", null, (_, __) => ShowSettings());
     menu.Items.Add("暂停/恢复", null, (_, __) => { _hookMonitor?.TogglePause(); _pollMonitor?.TogglePause(); });
@@ -82,6 +107,8 @@ public partial class App : System.Windows.Application
         if (_tray != null)
         {
             _tray.Visible = false;
+            // Dispose icon instance first if we created one
+            try { _tray.Icon?.Dispose(); } catch { }
             _tray.Dispose();
         }
         Shutdown();

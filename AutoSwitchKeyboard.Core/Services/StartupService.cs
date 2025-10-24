@@ -1,9 +1,11 @@
 using Microsoft.Win32;
 using System;
 using System.IO;
+using System.Runtime.Versioning;
 
 namespace AutoSwitchKeyboard.Core.Services;
 
+[SupportedOSPlatform("windows")]
 public class StartupService
 {
     private const string RunKeyPath = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
